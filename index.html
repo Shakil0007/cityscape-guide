@@ -1,0 +1,824 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#C9A84C;--gold2:#E8C97A;--gold3:#8B6914;
+  --bg:#000000;--bg2:#0a0a15;--bg3:#101020;--bg4:#151530;
+  --cream:#F0E6CC;--cream2:#B8A880;--muted:rgba(240,230,204,0.4);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif;overflow-x:hidden;position:relative}
+
+/* ===== HERO CANVAS BACKGROUND ===== */
+#heroCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-2}
+#starsCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1}
+
+/* ===== ANIMATED GRID BG ===== */
+.grid-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;background-image:
+  linear-gradient(rgba(201,168,76,0.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(201,168,76,0.04) 1px,transparent 1px);
+  background-size:100px 100px;
+  animation:gridMove 20s linear infinite;
+  opacity:0.3;
+}
+@keyframes gridMove{0%{background-position:0 0}100%{background-position:100px 100px}}
+
+/* ===== NEBULA LAYERS ===== */
+.nebula{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(120px);opacity:0;animation:nebulaPulse 12s ease-in-out infinite alternate}
+.nebula-1{width:800px;height:800px;background:radial-gradient(circle,rgba(201,168,76,0.08),transparent 70%);top:-200px;left:-200px;animation-delay:0s}
+.nebula-2{width:700px;height:700px;background:radial-gradient(circle,rgba(100,80,250,0.05),transparent 70%);bottom:-150px;right:-100px;animation-delay:3s}
+@keyframes nebulaPulse{0%{opacity:0.3;transform:scale(1) rotate(0deg)}100%{opacity:0.8;transform:scale(1.3) rotate(45deg)}}
+
+/* ===== PROGRESS ===== */
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2),var(--gold3));z-index:999;width:0%;box-shadow:0 0 20px rgba(201,168,76,0.8);transition:width 0.08s}
+
+/* ===== SCROLL TRAIL ===== */
+.scroll-trail{position:fixed;width:6px;height:6px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:50;opacity:0;box-shadow:0 0 10px var(--gold)}
+
+/* ===== FLOATING NAV ===== */
+.fnav{position:fixed;top:50%;right:28px;transform:translateY(-50%);z-index:200;display:flex;flex-direction:column;gap:16px}
+.fdot{width:8px;height:8px;border-radius:50%;background:rgba(201,168,76,0.25);cursor:pointer;transition:all 0.4s;position:relative;box-shadow:0 0 8px rgba(201,168,76,0.2)}
+.fdot::after{content:attr(data-label);position:absolute;right:22px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.95);color:var(--gold);font-size:10px;letter-spacing:0.2em;padding:5px 12px;white-space:nowrap;border:1px solid rgba(201,168,76,0.3);opacity:0;transition:opacity 0.3s;pointer-events:none;border-radius:2px}
+.fdot:hover::after{opacity:1;transform:translateY(-50%) translateX(-8px)}
+.fdot.active{background:var(--gold);transform:scale(1.8);box-shadow:0 0 20px rgba(201,168,76,0.8);animation:dotPulse 2s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.8)}50%{box-shadow:0 0 35px rgba(201,168,76,1)}}
+
+/* ===== HERO SECTION ===== */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px;position:relative;z-index:10;overflow:hidden}
+
+.hero-orbit{position:absolute;border:1px solid;border-radius:50%;pointer-events:none;animation:orbitSpin infinite linear}
+.orbit-1{width:300px;height:300px;border-color:rgba(201,168,76,0.2);animation-duration:20s;animation-delay:0s}
+.orbit-2{width:500px;height:500px;border-color:rgba(201,168,76,0.1);animation-duration:25s;animation-delay:2s}
+.orbit-3{width:750px;height:750px;border-color:rgba(201,168,76,0.05);animation-duration:30s;animation-delay:4s}
+@keyframes orbitSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+
+.launch-beam{position:absolute;bottom:-100px;left:50%;transform:translateX(-50%);width:3px;background:linear-gradient(to top,var(--gold2),var(--gold),rgba(201,168,76,0),transparent);height:0;animation:beamRise 3s ease-out 0.5s both}
+@keyframes beamRise{0%{height:0;opacity:0}100%{height:600px;opacity:1}}
+
+.glow-particle{position:absolute;border-radius:50%;background:var(--gold);opacity:0;animation:particleFloat 3s ease-out forwards}
+@keyframes particleFloat{0%{opacity:0.8;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0.3)}}
+
+.badge{display:inline-block;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,168,76,0.5);padding:8px 22px;border-radius:3px;margin-bottom:36px;animation:fadeUp 1s ease 0.6s both;backdrop-filter:blur(10px);background:rgba(10,10,15,0.5)}
+
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(58px,9vw,110px);font-weight:600;line-height:1;color:var(--cream);letter-spacing:-0.02em;animation:fadeUp 1.1s ease 0.8s both;margin-bottom:12px;text-shadow:0 0 80px rgba(201,168,76,0.25);animation-fill-mode:both}
+
+.hero-brand{font-family:'Playfair Display',serif;font-size:clamp(16px,2.8vw,26px);font-style:italic;color:var(--gold);letter-spacing:0.15em;animation:fadeUp 1.1s ease 1s both;margin-bottom:24px}
+
+.hero-tag{font-size:12px;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted);animation:fadeUp 1.1s ease 1.2s both;margin-bottom:52px}
+
+.hline{width:0;height:2px;background:linear-gradient(to right,transparent,var(--gold),var(--gold2),transparent);margin:0 auto 52px;animation:hlineExpand 1.4s ease 1.4s both;box-shadow:0 0 20px rgba(201,168,76,0.6)}
+@keyframes hlineExpand{to{width:120px}}
+
+.hero-addr{font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);animation:fadeUp 1.1s ease 1.6s both}
+
+.scroll-cue{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;animation:fadeUp 1.2s ease 2s both;cursor:pointer}
+.scroll-bar{width:2px;height:60px;background:linear-gradient(to bottom,var(--gold),transparent);animation:scrollFloat 2.5s ease-in-out infinite}
+@keyframes scrollFloat{0%,100%{opacity:0.4;transform:scaleY(1) translateY(0)}50%{opacity:1;transform:scaleY(1.3) translateY(6px)}}
+.scroll-txt{font-size:10px;letter-spacing:0.25em;color:var(--gold);text-transform:uppercase;opacity:0.8}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== SECTION BASE ===== */
+.sec{position:relative;z-index:10;padding:120px 24px;max-width:920px;margin:0 auto}
+.sec-full{position:relative;z-index:10;padding:120px 24px}
+
+/* ===== SECTION DIVIDER ===== */
+.sdiv{width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(201,168,76,0.3),transparent);margin:0;position:relative;z-index:10}
+
+/* ===== SECTION HEADING ===== */
+.shb{position:relative;margin-bottom:60px}
+.seyebrow{font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);margin-bottom:16px;opacity:0;transform:translateX(-30px);transition:all 0.7s cubic-bezier(0.34,1.56,0.64,1);transition-delay:0.1s}
+.seyebrow.animated{opacity:1;transform:translateX(0)}
+.shead{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,52px);font-weight:600;color:var(--cream);line-height:1.1;margin-bottom:12px;opacity:0;transform:translateY(30px) scaleX(0.95);transition:all 0.8s cubic-bezier(0.34,1.56,0.64,1);transition-delay:0.15s}
+.shead.animated{opacity:1;transform:translateY(0) scaleX(1)}
+.ssubtitle{font-family:'Playfair Display',serif;font-style:italic;font-size:16px;color:var(--gold);letter-spacing:0.06em;opacity:0;transform:translateY(20px);transition:all 0.8s ease;transition-delay:0.2s}
+.ssubtitle.animated{opacity:1;transform:translateY(0)}
+.sgline{width:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);margin:24px 0 44px;transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1);transition-delay:0.25s}
+.sgline.animated{width:70px}
+
+.sbody{font-size:15px;line-height:2;color:var(--cream2);margin-bottom:24px;opacity:0;transform:translateY(20px);transition:all 0.8s ease;transition-delay:0.3s}
+.sbody.animated{opacity:1;transform:translateY(0)}
+
+/* ===== QUOTE ===== */
+.qblock{border-left:3px solid var(--gold);padding:28px 36px;margin:56px 0;background:linear-gradient(135deg,rgba(201,168,76,0.08),transparent);position:relative;opacity:0;transform:translateX(-50px) rotateY(5deg);transition:all 1s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(10px);border-top:1px solid rgba(201,168,76,0.2)}
+.qblock.animated{opacity:1;transform:translateX(0) rotateY(0)}
+.qblock::before{content:'';position:absolute;top:0;left:0;width:0;height:100%;background:linear-gradient(90deg,rgba(201,168,76,0.1),transparent);transition:width 1s ease 0.4s}
+.qblock.animated::before{width:100%}
+.qblock p{font-family:'Playfair Display',serif;font-size:18px;font-style:italic;color:var(--cream);line-height:1.85}
+.qattr{font-size:11px;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-top:14px;font-style:normal;font-family:'Inter',sans-serif}
+
+/* ===== CONTENTS GRID ===== */
+.contents-wrap{background:linear-gradient(180deg,rgba(10,10,15,0.9),transparent);border-top:1px solid rgba(201,168,76,0.15);border-bottom:1px solid rgba(201,168,76,0.15);position:relative;z-index:10;padding:100px 24px;backdrop-filter:blur(10px)}
+.ceyebrow{text-align:center;margin-bottom:48px;opacity:0;animation:fadeUp 0.8s ease 0.3s both}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px;background:rgba(201,168,76,0.12);max-width:960px;margin:0 auto;border:1px solid rgba(201,168,76,0.12)}
+.ci{background:rgba(10,10,15,0.7);padding:32px 28px;cursor:pointer;display:flex;gap:24px;transition:all 0.5s cubic-bezier(0.34,1.56,0.64,1);border:1px solid transparent;opacity:0;transform:translateY(30px) scale(0.95);backdrop-filter:blur(5px)}
+.ci.animated{opacity:1;transform:translateY(0) scale(1)}
+.ci:hover{background:rgba(30,30,50,0.8);border-color:rgba(201,168,76,0.3);transform:translateY(-6px) scale(1.02)}
+.ci-roman{font-family:'Playfair Display',serif;font-size:28px;color:var(--gold);min-width:32px;line-height:1;padding-top:2px}
+.ci h4{font-size:14px;font-weight:500;color:var(--cream);letter-spacing:0.05em;margin-bottom:6px}
+.ci p{font-size:12px;color:var(--muted);line-height:1.7}
+
+/* ===== TOWER ===== */
+.tower-bg{background:linear-gradient(180deg,rgba(10,10,20,0.85),rgba(5,5,15,0.95));border-top:1px solid rgba(201,168,76,0.1);border-bottom:1px solid rgba(201,168,76,0.1);position:relative;z-index:10;backdrop-filter:blur(8px)}
+.tower-inner{max-width:920px;margin:0 auto;padding:120px 24px}
+.floors{display:flex;flex-direction:column;gap:3px;margin-top:56px}
+.floor{display:flex;opacity:0;transform:translateX(-60px) scaleX(0.9) perspective(1000px) rotateY(8deg);transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1)}
+.floor.animated{opacity:1;transform:translateX(0) scaleX(1) perspective(1000px) rotateY(0)}
+.floor:hover .fc{background:rgba(201,168,76,0.08);transform:scaleX(1.02) translateX(4px)}
+.fn{width:72px;min-width:72px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(201,168,76,0.04));font-size:11px;font-weight:600;color:var(--gold);letter-spacing:0.12em;border-right:1px solid rgba(201,168,76,0.2);padding:22px 8px;transition:all 0.4s}
+.floor:hover .fn{background:linear-gradient(135deg,rgba(201,168,76,0.18),rgba(201,168,76,0.08))}
+.fc{flex:1;padding:24px 32px;background:rgba(20,20,35,0.7);transition:all 0.4s;backdrop-filter:blur(5px)}
+.fn2{font-size:13px;font-weight:500;color:var(--cream);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:5px}
+.fd{font-size:12px;color:var(--muted);line-height:1.75}
+.floor-rooftop .fn{background:linear-gradient(135deg,rgba(201,168,76,0.2),rgba(201,168,76,0.12));border-color:var(--gold)}
+.floor-rooftop .fn2{color:var(--gold)}
+
+/* ===== JOURNEY ===== */
+.jsteps{display:flex;flex-direction:column;gap:0;margin-top:56px;position:relative}
+.jsteps::before{content:'';position:absolute;left:35px;top:80px;bottom:0;width:2px;background:linear-gradient(to bottom,var(--gold),rgba(201,168,76,0.1));box-shadow:0 0 15px rgba(201,168,76,0.4)}
+.jstep{display:flex;gap:40px;padding:32px 0;opacity:0;transform:translateY(30px) perspective(800px) rotateX(8deg);transition:all 0.7s cubic-bezier(0.34,1.56,0.64,1)}
+.jstep.animated{opacity:1;transform:translateY(0) perspective(800px) rotateX(0)}
+.jnode{width:70px;min-width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,rgba(201,168,76,0.15),rgba(201,168,76,0.05));border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:24px;color:var(--gold);position:relative;z-index:1;flex-shrink:0;transition:all 0.4s;box-shadow:0 0 20px rgba(201,168,76,0.3),inset 0 0 20px rgba(201,168,76,0.1)}
+.jstep.animated .jnode{box-shadow:0 0 30px rgba(201,168,76,0.6),inset 0 0 20px rgba(201,168,76,0.2);transform:scale(1.1)}
+.jbody h4{font-size:13px;font-weight:500;color:var(--cream);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;margin-top:18px}
+.jbody p{font-size:14px;color:var(--muted);line-height:1.85}
+
+/* ===== TIERS ===== */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.15);margin-top:56px}
+.tcard{background:linear-gradient(135deg,rgba(10,10,20,0.8),rgba(5,5,15,0.9));padding:40px 28px;display:flex;flex-direction:column;gap:18px;transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1);opacity:0;transform:translateY(40px) scale(0.92) rotateX(10deg);backdrop-filter:blur(10px);border:1px solid rgba(201,168,76,0.1)}
+.tcard.animated{opacity:1;transform:translateY(0) scale(1) rotateX(0)}
+.tcard:hover{background:linear-gradient(135deg,rgba(20,20,40,0.9),rgba(10,10,20,0.95));border-color:rgba(201,168,76,0.3);transform:translateY(-8px) scale(1.02) rotateX(0);box-shadow:0 20px 60px rgba(201,168,76,0.15)}
+.tcard.imperium{border-top:3px solid var(--gold);background:linear-gradient(135deg,rgba(201,168,76,0.08),rgba(10,10,20,0.85))}
+.tcard.imperium:hover{box-shadow:0 30px 80px rgba(201,168,76,0.25);border-color:var(--gold)}
+.tlabel{font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold)}
+.tname{font-family:'Playfair Display',serif;font-size:28px;color:var(--cream);font-weight:600}
+.tsubt{font-size:12px;color:var(--muted);font-style:italic}
+.tprice{font-size:26px;font-weight:600;color:var(--cream);letter-spacing:-0.01em;margin-top:6px}
+.tprice span{font-size:12px;color:var(--muted);font-weight:400}
+.tdiv{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,0.3),transparent)}
+.tlist{list-style:none;display:flex;flex-direction:column;gap:11px}
+.tlist li{font-size:12px;color:var(--cream2);line-height:1.6;padding-left:18px;position:relative}
+.tlist li::before{content:'▸';position:absolute;left:0;color:var(--gold);font-size:10px}
+
+/* ===== PIR TABLE ===== */
+.pir-bg{background:linear-gradient(180deg,rgba(10,10,20,0.85),transparent);border-top:1px solid rgba(201,168,76,0.12);border-bottom:1px solid rgba(201,168,76,0.12);position:relative;z-index:10;backdrop-filter:blur(8px)}
+.pir-inner{max-width:920px;margin:0 auto;padding:120px 24px}
+.pirtable{width:100%;border-collapse:collapse;margin-top:48px;font-size:13px}
+.pirtable th{padding:14px 18px;font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);border-bottom:2px solid rgba(201,168,76,0.25);text-align:left;font-weight:500}
+.pirtable td{padding:16px 18px;color:var(--cream2);border-bottom:1px solid rgba(201,168,76,0.08);transition:all 0.3s}
+.pirtable td:first-child{font-weight:500;color:var(--cream);width:44px}
+.pirtable tbody tr{opacity:0;transform:translateX(-20px);transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1)}
+.pirtable tbody tr.animated{opacity:1;transform:translateX(0)}
+.pirtable tbody tr:hover td{background:rgba(201,168,76,0.06)}
+.pdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(201,168,76,0.7)}
+.pdash{display:inline-block;width:12px;height:2px;background:rgba(201,168,76,0.25);vertical-align:middle;border-radius:1px}
+
+/* ===== RESORTS ===== */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:56px}
+.rcard{background:linear-gradient(135deg,rgba(15,15,28,0.8),rgba(5,5,15,0.9));border:1px solid rgba(201,168,76,0.12);padding:36px 28px;transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1);opacity:0;transform:translateY(40px) rotateZ(-2deg);backdrop-filter:blur(10px)}
+.rcard.animated{opacity:1;transform:translateY(0) rotateZ(0)}
+.rcard:hover{border-color:rgba(201,168,76,0.4);transform:translateY(-10px) rotateZ(1deg) scale(1.03);box-shadow:0 30px 80px rgba(0,0,0,0.6),0 0 40px rgba(201,168,76,0.15)}
+.rtag{font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+.rname{font-family:'Playfair Display',serif;font-size:24px;color:var(--cream);margin-bottom:6px;font-weight:600}
+.rsub{font-size:12px;color:var(--muted);font-style:italic;margin-bottom:24px}
+.rrow{display:flex;justify-content:space-between;font-size:12px;padding:10px 0;border-bottom:1px solid rgba(201,168,76,0.08);transition:all 0.3s}
+.rrow:hover{background:rgba(201,168,76,0.03);padding-left:6px}
+.rrow .rl{color:var(--muted)}
+.rrow .rv{color:var(--cream2);text-align:right;max-width:160px}
+.spill{display:inline-block;font-size:10px;letter-spacing:0.12em;padding:4px 12px;border-radius:3px}
+.s1{background:rgba(201,168,76,0.16);color:var(--gold)}
+.s2{background:rgba(255,255,255,0.06);color:var(--cream2)}
+.s3{border:1px solid rgba(201,168,76,0.15);color:var(--muted)}
+
+/* ===== FAQ ===== */
+.flist{margin-top:52px;display:flex;flex-direction:column;gap:3px}
+.fitem{background:linear-gradient(135deg,rgba(15,15,28,0.7),rgba(10,10,20,0.8));border:1px solid rgba(201,168,76,0.1);overflow:hidden;opacity:0;transform:translateY(20px) scaleY(0.95);transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(5px)}
+.fitem.animated{opacity:1;transform:translateY(0) scaleY(1)}
+.fitem.open{border-color:rgba(201,168,76,0.3);box-shadow:0 0 20px rgba(201,168,76,0.1)}
+.fq{padding:24px 28px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:14px;font-weight:500;color:var(--cream);user-select:none;transition:all 0.3s}
+.fq:hover{background:rgba(201,168,76,0.05)}
+.ficon{font-size:22px;color:var(--gold);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);flex-shrink:0}
+.fitem.open .ficon{transform:rotate(45deg) scale(1.2)}
+.fa{max-height:0;overflow:hidden;transition:max-height 0.5s cubic-bezier(0.34,1.56,0.64,1),padding 0.3s;padding:0 28px;font-size:14px;color:var(--muted);line-height:1.9}
+.fa.open{max-height:400px;padding:0 28px 28px}
+
+/* ===== ECOSYSTEM ===== */
+.egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.1);margin-top:52px}
+.eitem{background:rgba(10,10,15,0.7);padding:26px 22px;opacity:0;transform:scale(0.85) perspective(600px) rotateY(-15deg);transition:all 0.6s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(5px)}
+.eitem.animated{opacity:1;transform:scale(1) perspective(600px) rotateY(0)}
+.eitem:hover{background:rgba(20,20,35,0.8);transform:scale(1.05) perspective(600px) rotateY(0)}
+.elbl{font-size:11px;color:var(--gold);letter-spacing:0.12em;margin-bottom:8px;text-transform:uppercase;font-weight:600}
+.edesc{font-size:12px;color:var(--muted);line-height:1.7}
+
+/* ===== FOOTER ===== */
+footer{background:linear-gradient(180deg,rgba(10,10,15,0.9),rgba(0,0,0,0.98));border-top:1px solid rgba(201,168,76,0.2);padding:80px 24px 60px;text-align:center;position:relative;z-index:10;backdrop-filter:blur(10px)}
+.flogo{font-family:'Playfair Display',serif;font-size:32px;color:var(--cream);letter-spacing:0.08em;margin-bottom:8px;font-weight:600}
+.flogo span{color:var(--gold);text-shadow:0 0 20px rgba(201,168,76,0.5)}
+.ftag{font-size:11px;color:var(--muted);letter-spacing:0.25em;text-transform:uppercase;margin-bottom:32px}
+.fdiv{width:50px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto 32px;box-shadow:0 0 15px rgba(201,168,76,0.4)}
+.faddr{font-size:13px;color:var(--muted);line-height:2.2;letter-spacing:0.04em}
+.finvite{font-family:'Playfair Display',serif;font-size:17px;font-style:italic;color:var(--cream);margin:48px auto 0;max-width:450px;padding:32px;background:linear-gradient(135deg,rgba(201,168,76,0.08),transparent);border:1px solid rgba(201,168,76,0.15);line-height:1.9;backdrop-filter:blur(10px)}
+.fconf{font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:rgba(201,168,76,0.4);margin-top:36px}
+.fdiscl{font-size:11px;color:rgba(201,168,76,0.2);margin-top:16px;line-height:1.85;max-width:550px;margin-left:auto;margin-right:auto}
+
+/* ===== WORLD MAP BACKGROUND ===== */
+#mapCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.08}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<canvas id="heroCanvas"></canvas>
+<canvas id="mapCanvas"></canvas>
+<canvas id="starsCanvas"></canvas>
+<div class="grid-bg"></div>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+
+<nav class="fnav" id="fnav">
+  <div class="fdot active" data-target="hero" data-label="HOME"></div>
+  <div class="fdot" data-target="intro" data-label="INTRO"></div>
+  <div class="fdot" data-target="tower" data-label="TOWER"></div>
+  <div class="fdot" data-target="journey" data-label="JOURNEY"></div>
+  <div class="fdot" data-target="tiers" data-label="PASSPORT"></div>
+  <div class="fdot" data-target="resorts" data-label="RESORTS"></div>
+  <div class="fdot" data-target="faq" data-label="EXPLORE"></div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-orbit orbit-1"></div>
+  <div class="hero-orbit orbit-2"></div>
+  <div class="hero-orbit orbit-3"></div>
+  <div class="launch-beam"></div>
+  <div class="badge">Bangladesh's First Green Commercial Ecosystem</div>
+  <h1 class="hero-title">Cityscape<br>Lifestyle</h1>
+  <p class="hero-brand">Passport · Experience · Ownership</p>
+  <p class="hero-tag">The Master Ecosystem Guide</p>
+  <div class="hline"></div>
+  <p class="hero-addr">Cityscape Tower · 53 Gulshan Avenue · Dhaka 1213</p>
+  <div class="scroll-cue" onclick="window.scrollBy({top:window.innerHeight,behavior:'smooth'})">
+    <div class="scroll-bar"></div>
+    <span class="scroll-txt">Scroll to Explore</span>
+  </div>
+</section>
+
+<!-- CONTENTS -->
+<div class="contents-wrap" id="contents-section">
+  <p class="ceyebrow seyebrow">A Guide in Six Movements</p>
+  <div class="cgrid" id="cgrid">
+    <div class="ci" onclick="gotoSec('intro')"><span class="ci-roman">I</span><div><h4>Introduction & The Tower</h4><p>The philosophy, the ecosystem, and the vertical journey floor by floor</p></div></div>
+    <div class="ci" onclick="gotoSec('journey')"><span class="ci-roman">II</span><div><h4>The Lifestyle Journey</h4><p>From first visit to Passport activation — the five stages</p></div></div>
+    <div class="ci" onclick="gotoSec('tiers')"><span class="ci-roman">III</span><div><h4>The Passport Framework</h4><p>Four tiers, seven rights, one instrument of belonging</p></div></div>
+    <div class="ci" onclick="gotoSec('participation')"><span class="ci-roman">IV</span><div><h4>The Participation Pathway</h4><p>From access to participation — asset-anchored rights</p></div></div>
+    <div class="ci" onclick="gotoSec('resorts')"><span class="ci-roman">V</span><div><h4>The Resort Portfolio</h4><p>Kuakata, Nilgiri and Cox's Bazar — beyond the Tower</p></div></div>
+    <div class="ci" onclick="gotoSec('faq')"><span class="ci-roman">VI</span><div><h4>How to Belong</h4><p>Entry, eligibility, the dual pathway and key information</p></div></div>
+  </div>
+</div>
+
+<div class="sdiv"></div>
+
+<!-- INTRO -->
+<section class="sec" id="intro">
+  <div class="shb">
+    <p class="seyebrow">Part I</p>
+    <h2 class="shead">Introduction</h2>
+    <p class="ssubtitle">Where happiness, wellbeing and prosperity meet</p>
+    <div class="sgline"></div>
+  </div>
+  <p class="sbody">Cityscape Lifestyle is Bangladesh's foremost integrated lifestyle, hospitality and participation ecosystem — a single, elegantly unified platform built around one conviction: that happiness, wellbeing and prosperity are not separate pursuits. They are one.</p>
+  <p class="sbody">Headquartered at Cityscape Tower — the nation's first internationally certified green commercial building at 53 Gulshan Avenue — the ecosystem brings together curated dining, wellness, business, culture and long-term participation beneath a single roof and a single instrument of belonging: the Passport.</p>
+  <div class="qblock">
+    <p>"We do not sell memberships. We issue Passports — instruments of access, experience and intelligent participation in something enduring."</p>
+    <p class="qattr">— The Cityscape Lifestyle Philosophy</p>
+  </div>
+  <div class="egrid" id="egrid">
+    <div class="eitem"><div class="elbl">Happiness Café</div><div class="edesc">The warm public entry point and first impression of the ecosystem</div></div>
+    <div class="eitem"><div class="elbl">Gym, Spa & Wellness</div><div class="edesc">Fitness, spa, steam, sauna — the wellbeing engine of the Tower</div></div>
+    <div class="eitem"><div class="elbl">Andaaz Restaurant</div><div class="edesc">Signature cuisine, private dining, curated culinary experiences</div></div>
+    <div class="eitem"><div class="elbl">The Cave Bar</div><div class="edesc">Premium beverage experiences, exclusive tastings, member socials</div></div>
+    <div class="eitem"><div class="elbl">Members' Lounges</div><div class="edesc">Private, corporate and foreign-partner lounges across the Tower</div></div>
+    <div class="eitem"><div class="elbl">Resort Portfolio</div><div class="edesc">Kuakata, Nilgiri and Cox's Bazar — forthcoming extensions</div></div>
+  </div>
+</section>
+
+<div class="sdiv"></div>
+
+<!-- TOWER -->
+<div class="tower-bg" id="tower">
+  <div class="tower-inner">
+    <div class="shb">
+      <p class="seyebrow">The Vertical Journey</p>
+      <h2 class="shead">Eighteen Storeys,<br>Designed as One Ascent</h2>
+      <p class="ssubtitle">One Passport. Many floors. One continuous experience.</p>
+      <div class="sgline"></div>
+    </div>
+    <p class="sbody">The experience begins at street level, in the House of Happiness, and rises — floor by floor — through wellbeing, stay, hospitality and private lounges. Each floor has its own character and purpose, yet all are connected through a single Passport.</p>
+    <div class="floors" id="floorList">
+      <div class="floor"><div class="fn">G</div><div class="fc"><div class="fn2">Happiness Café — House of Happiness</div><div class="fd">The warm, public entry point. Café culture, artisan coffee, music and genuine social connection.</div></div></div>
+      <div class="floor"><div class="fn">3</div><div class="fc"><div class="fn2">Gym, Spa & Wellness</div><div class="fd">Fitness, spa, steam, sauna and wellness — the wellbeing engine of the ecosystem.</div></div></div>
+      <div class="floor"><div class="fn">4</div><div class="fc"><div class="fn2">Events & Multipurpose</div><div class="fd">Private events, founder presentations, workshops and curated gatherings.</div></div></div>
+      <div class="floor"><div class="fn">5</div><div class="fc"><div class="fn2">Boutique Office Lounge</div><div class="fd">Ready-furnished offices and a business-networking floor for Holders who work as well as belong.</div></div></div>
+      <div class="floor"><div class="fn">8–10</div><div class="fc"><div class="fn2">Residence & Premium Suites</div><div class="fd">Executive stay for Holders, corporate visitors and foreign executives.</div></div></div>
+      <div class="floor"><div class="fn">11</div><div class="fc"><div class="fn2">Private Lifestyle Lounge</div><div class="fd">A refined, quiet lounge for premium Holders — private and discreet, by tier and access only.</div></div></div>
+      <div class="floor"><div class="fn">12</div><div class="fc"><div class="fn2">Corporate Lounge</div><div class="fd">Board sessions, client hospitality and executive meetings — the B2B heart of the Tower.</div></div></div>
+      <div class="floor"><div class="fn">13</div><div class="fc"><div class="fn2">Andaaz Restaurant</div><div class="fd">Fine dining, business lunches, family dining and corporate hospitality at the signature culinary floor.</div></div></div>
+      <div class="floor"><div class="fn">14</div><div class="fc"><div class="fn2">The Cave Bar</div><div class="fd">A licensed, private, elegant premium bar — quiet luxury, by access, invitation and verification only.</div></div></div>
+      <div class="floor"><div class="fn">15</div><div class="fc"><div class="fn2">Business Owners' Lounge</div><div class="fd">The presidential lounge — founders, partners and high-level networking.</div></div></div>
+      <div class="floor"><div class="fn">16</div><div class="fc"><div class="fn2">Foreign Partners' Lounge</div><div class="fd">International guest engagement and private entertainment suites for visiting partners.</div></div></div>
+      <div class="floor floor-rooftop"><div class="fn">Roof</div><div class="fc"><div class="fn2">Rooftop Event Garden</div><div class="fd">Curated celebrations, cultural evenings and founder events beneath the open sky.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="sdiv"></div>
+
+<!-- JOURNEY -->
+<div style="background:linear-gradient(180deg,rgba(10,10,20,0.85),transparent);border-top:1px solid rgba(201,168,76,0.1);border-bottom:1px solid rgba(201,168,76,0.1);position:relative;z-index:10;backdrop-filter:blur(8px)" id="journey">
+<section class="sec">
+  <div class="shb">
+    <p class="seyebrow">Part II</p>
+    <h2 class="shead">The Lifestyle Journey</h2>
+    <p class="ssubtitle">Every Holder begins as a guest</p>
+    <div class="sgline"></div>
+  </div>
+  <div class="jsteps" id="jstepList">
+    <div class="jstep"><div class="jnode">1</div><div class="jbody"><h4>Discovery</h4><p>The individual becomes aware of Cityscape Lifestyle — through a venue visit, a referral, an invitation to an event, or a direct introduction from a Relationship Manager.</p></div></div>
+    <div class="jstep"><div class="jnode">2</div><div class="jbody"><h4>First Experience</h4><p>The guest visits one or more venues — Andaaz, The Cave Bar, Happiness Café — and experiences the standard of hospitality first-hand, with no obligation.</p></div></div>
+    <div class="jstep"><div class="jnode">3</div><div class="jbody"><h4>Introduction & Invitation</h4><p>A Relationship Manager or existing Holder extends a formal introduction to the Passport programme, presenting the Overview and this Master Guide.</p></div></div>
+    <div class="jstep"><div class="jnode">4</div><div class="jbody"><h4>Qualification & Onboarding</h4><p>The prospective Holder completes a brief eligibility review, selects a Passport tier, completes documentation, and makes their Participation Right contribution.</p></div></div>
+    <div class="jstep"><div class="jnode">5</div><div class="jbody"><h4>Passport Activation</h4><p>The Passport is activated. The Holder receives their Welcome Package, Instrument Rights, and access credentials across all entitled venues and services.</p></div></div>
+  </div>
+  <div class="qblock">
+    <p>"Every Passport Holder begins as a guest. Every guest carries the potential to become a Founder."</p>
+  </div>
+</section>
+</div>
+
+<div class="sdiv"></div>
+
+<!-- TIERS -->
+<section class="sec" id="tiers" style="max-width:980px">
+  <div class="shb">
+    <p class="seyebrow">Part III</p>
+    <h2 class="shead">The Passport Framework</h2>
+    <p class="ssubtitle">Four tiers. Seven rights. One instrument.</p>
+    <div class="sgline"></div>
+  </div>
+  <div class="tgrid" id="tgridList">
+    <div class="tcard"><div><div class="tlabel">Tier One</div><div class="tname">Ascend</div><div class="tsubt">The entry into the ecosystem</div></div><div class="tprice">Tk 5 Lakh <span>from</span></div><div class="tdiv"></div><ul class="tlist"><li>Access to Andaaz, The Cave Bar and Happiness Café</li><li>Priority reservation privileges at all venues</li><li>PIR-01 Venue Access Right</li><li>PIR-02 Event Priority Right</li><li>Quarterly Holder communications</li><li>Referral recognition eligibility</li></ul></div>
+    <div class="tcard"><div><div class="tlabel">Tier Two</div><div class="tname">Prestige</div><div class="tsubt">Enhanced access with commercial benefit</div></div><div class="tprice">Tk 15 Lakh <span>from</span></div><div class="tdiv"></div><ul class="tlist"><li>All Ascend entitlements</li><li>PIR-03 Commercial Benefit Right</li><li>PIR-04 Event Hosting Right</li><li>Dedicated Relationship Manager</li><li>Access to Holder Lounge & private spaces</li><li>Priority eligibility for Participation Pathway</li></ul></div>
+    <div class="tcard"><div><div class="tlabel">Tier Three</div><div class="tname">Legacy</div><div class="tsubt">Full access and financial participation</div></div><div class="tprice">Tk 50 Lakh <span>from</span></div><div class="tdiv"></div><ul class="tlist"><li>All Prestige entitlements</li><li>PIR-05 Financial Participation Right</li><li>PIR-06 Advisory Circle Access</li><li>Annual portfolio review with senior management</li><li>Access to Kuakata and Nilgiri resorts</li><li>Elevation pathway to Imperium consideration</li></ul></div>
+    <div class="tcard imperium"><div><div class="tlabel" style="color:var(--gold2)">Tier Four</div><div class="tname" style="color:var(--gold)">Imperium</div><div class="tsubt">Asset participation and governance</div></div><div class="tprice" style="color:var(--gold)">Tk 1 Crore <span>from</span></div><div class="tdiv"></div><ul class="tlist"><li>All Legacy entitlements</li><li>PIR-07 Principal Governance Right</li><li>Direct engagement with Cityscape leadership</li><li>Founder 100 Circle consideration</li><li>Strategic asset participation — full ecosystem</li><li>Bespoke hospitality & succession provisions</li></ul></div>
+  </div>
+</section>
+
+<!-- PIR -->
+<div class="pir-bg" id="pir">
+  <div class="pir-inner">
+    <div class="shb">
+      <p class="seyebrow">Passport Instrument Rights</p>
+      <h2 class="shead">Seven Rights, Four Tiers</h2>
+      <div class="sgline"></div>
+    </div>
+    <table class="pirtable" id="pirTableList">
+      <thead><tr><th>PIR</th><th>Right</th><th style="text-align:center">Ascend</th><th style="text-align:center">Prestige</th><th style="text-align:center">Legacy</th><th style="text-align:center">Imperium</th></tr></thead>
+      <tbody>
+        <tr><td>01</td><td>Venue Access Right</td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>02</td><td>Event Priority Right</td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>03</td><td>Commercial Benefit Right</td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>04</td><td>Event Hosting Right</td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>05</td><td>Financial Participation Right</td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>06</td><td>Advisory Circle Access</td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdot"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+        <tr><td>07</td><td>Principal Governance Right</td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdash"></span></td><td style="text-align:center"><span class="pdot"></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sdiv"></div>
+
+<!-- RESORTS -->
+<section class="sec" id="resorts" style="max-width:960px">
+  <div class="shb">
+    <p class="seyebrow">Part V</p>
+    <h2 class="shead">The Resort Portfolio</h2>
+    <p class="ssubtitle">The ecosystem, beyond the Tower</p>
+    <div class="sgline"></div>
+  </div>
+  <p class="sbody">A portfolio of destination resorts — coastal, hill and beach — is being developed to carry the same Passport, the same standard of hospitality, and the same philosophy to Bangladesh's most beautiful settings.</p>
+  <div class="qblock">
+    <p>"One Passport. Tower and coast alike."</p>
+    <p class="qattr">Kuakata · Nilgiri · Cox's Bazar</p>
+  </div>
+  <div class="rgrid" id="rgridList">
+    <div class="rcard"><p class="rtag">Bay of Bengal · Coastal</p><h3 class="rname">Kuakata</h3><p class="rsub">Hotel & Resort</p><div class="rrow"><span class="rl">Scale</span><span class="rv">364 rooms — full-service</span></div><div class="rrow"><span class="rl">Est. Value</span><span class="rv">~Tk 500 Crore</span></div><div class="rrow"><span class="rl">Status</span><span class="rv"><span class="spill s1">Structure completed</span></span></div></div>
+    <div class="rcard"><p class="rtag">Bandarban · Hill Retreat</p><h3 class="rname">Nilgiri</h3><p class="rsub">Hotel & Resort</p><div class="rrow"><span class="rl">Location</span><span class="rv">Nilgiri Hill Tracts</span></div><div class="rrow"><span class="rl">Character</span><span class="rv">Nature, calm & wellbeing</span></div><div class="rrow"><span class="rl">Status</span><span class="rv"><span class="spill s2">In development</span></span></div></div>
+    <div class="rcard"><p class="rtag">Cox's Bazar · Beachfront</p><h3 class="rname">Cox's Bazar</h3><p class="rsub">Eco Resort</p><div class="rrow"><span class="rl">Concept</span><span class="rv">Sustainable, green-certified</span></div><div class="rrow"><span class="rl">Alignment</span><span class="rv">Green-building philosophy</span></div><div class="rrow"><span class="rl">Status</span><span class="rv"><span class="spill s3">Upcoming</span></span></div></div>
+  </div>
+</section>
+
+<div class="sdiv"></div>
+
+<!-- FAQ -->
+<div style="background:linear-gradient(180deg,rgba(10,10,20,0.85),transparent);position:relative;z-index:10;padding:120px 24px;backdrop-filter:blur(8px)" id="faq">
+  <div style="max-width:860px;margin:0 auto">
+    <div class="shb">
+      <p class="seyebrow">Part VI</p>
+      <h2 class="shead">Key Information</h2>
+      <p class="ssubtitle">Questions answered, the way to begin</p>
+      <div class="sgline"></div>
+    </div>
+    <div class="flist" id="faqList">
+      <div class="fitem"><div class="fq" onclick="toggleFaq(this)"><span>Is the Passport ownership, equity or a security?</span><span class="ficon">+</span></div><div class="fa">No. The Passport is a Participation Right instrument. It grants access, experience and — at Legacy and Imperium — defined participation rights. It does not confer equity, shareholding or legal ownership of any asset, and it is not a security, deposit or financial product.</div></div>
+      <div class="fitem"><div class="fq" onclick="toggleFaq(this)"><span>What are the entitlements, and are they guaranteed?</span><span class="ficon">+</span></div><div class="fa">All figures shown in this guide are illustrative only, provided to aid understanding. Entitlements are defined exclusively within an individual signed Participation Agreement. Nothing in this document is an offer, a guarantee or a forecast of any financial outcome.</div></div>
+      <div class="fitem"><div class="fq" onclick="toggleFaq(this)"><span>Can a Passport be transferred or inherited?</span><span class="ficon">+</span></div><div class="fa">Transfer and succession provisions are addressed within the Participation Agreement and vary by tier. Discretionary provisions apply at Imperium level.</div></div>
+      <div class="fitem"><div class="fq" onclick="toggleFaq(this)"><span>How private is the process?</span><span class="ficon">+</span></div><div class="fa">Privacy is a core operating principle. Holder identities, contributions and participation details are treated with strict confidentiality at all times.</div></div>
+      <div class="fitem"><div class="fq" onclick="toggleFaq(this)"><span>How do I begin?</span><span class="ficon">+</span></div><div class="fa">Contact your designated Relationship Manager, or reach Cityscape Lifestyle directly. All initial conversations are private and without obligation.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="flogo">Cityscape <span>Lifestyle</span></div>
+  <p class="ftag">Passport · Experience · Ownership</p>
+  <div class="fdiv"></div>
+  <p class="faddr">Cityscape Tower · 53 Gulshan Avenue · Dhaka 1213<br>Nahid Sarwar, Managing Director<br>Cityscape International Limited · Cityscape Lifestyle Ltd.<br><em style="font-size:11px;opacity:0.6">All enquiries through authorised Relationship Managers</em></p>
+  <div class="finvite">"This is not a transaction.<br>It is an invitation to belong."</div>
+  <p class="fconf">Confidential · For Authorised Recipients Only</p>
+  <p class="fdiscl">This document is an invitation to explore participation in the Cityscape Lifestyle ecosystem. It is not an offer of securities, shares, deposits or any financial product. All figures are illustrative only.</p>
+</footer>
+
+<script>
+// ===== WORLD MAP CANVAS =====
+const mapCanvas = document.getElementById('mapCanvas');
+const mapCtx = mapCanvas.getContext('2d');
+let mapW, mapH;
+
+function resizeMap(){
+  mapW = mapCanvas.width = window.innerWidth;
+  mapH = mapCanvas.height = window.innerHeight;
+}
+
+function drawWorldMap(){
+  mapCtx.clearRect(0, 0, mapW, mapH);
+  mapCtx.fillStyle = 'rgba(201,168,76,0.04)';
+  
+  // Grid lines
+  for(let i = 0; i < mapW; i += 80){
+    mapCtx.fillRect(i, 0, 1, mapH);
+  }
+  for(let i = 0; i < mapH; i += 80){
+    mapCtx.fillRect(0, i, mapW, 1);
+  }
+  
+  // Rotating globe points
+  const angle = (Date.now() * 0.0001) % (Math.PI * 2);
+  const points = [
+    {x: 0.25, y: 0.35, r: 8}, {x: 0.75, y: 0.3, r: 6},
+    {x: 0.5, y: 0.65, r: 7}, {x: 0.15, y: 0.8, r: 5},
+    {x: 0.85, y: 0.5, r: 6}
+  ];
+  
+  points.forEach((p, i) => {
+    const x = mapW * ((p.x + Math.sin(angle + i) * 0.1));
+    const y = mapH * ((p.y + Math.cos(angle + i * 0.7) * 0.1));
+    
+    mapCtx.beginPath();
+    mapCtx.arc(x, y, p.r, 0, Math.PI * 2);
+    mapCtx.fillStyle = `rgba(201,168,76,${0.3 + 0.3 * Math.sin(angle + i)})`;
+    mapCtx.fill();
+    
+    mapCtx.strokeStyle = `rgba(201,168,76,${0.15 + 0.15 * Math.cos(angle + i * 0.5)})`;
+    mapCtx.lineWidth = 1;
+    mapCtx.stroke();
+  });
+  
+  requestAnimationFrame(drawWorldMap);
+}
+
+resizeMap();
+drawWorldMap();
+window.addEventListener('resize', resizeMap);
+
+// ===== HERO CANVAS WITH PARTICLES =====
+const heroCanvas = document.getElementById('heroCanvas');
+const heroCtx = heroCanvas.getContext('2d');
+let heroW, heroH, heroParticles = [];
+
+function resizeHero(){
+  heroW = heroCanvas.width = window.innerWidth;
+  heroH = heroCanvas.height = window.innerHeight;
+}
+
+function initHeroParticles(){
+  heroParticles = [];
+  for(let i = 0; i < 150; i++){
+    heroParticles.push({
+      x: Math.random() * heroW,
+      y: Math.random() * heroH,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+      r: Math.random() * 1.5,
+      life: Math.random(),
+      speed: Math.random() * 0.02
+    });
+  }
+}
+
+function drawHeroParticles(){
+  heroCtx.clearRect(0, 0, heroW, heroH);
+  
+  heroParticles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life += p.speed;
+    
+    if(p.x < 0 || p.x > heroW) p.vx *= -1;
+    if(p.y < 0 || p.y > heroH) p.vy *= -1;
+    
+    const brightness = Math.sin(p.life * 3) * 0.5 + 0.5;
+    heroCtx.beginPath();
+    heroCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    heroCtx.fillStyle = `rgba(201,168,76,${brightness * 0.4})`;
+    heroCtx.fill();
+  });
+  
+  requestAnimationFrame(drawHeroParticles);
+}
+
+resizeHero();
+initHeroParticles();
+drawHeroParticles();
+window.addEventListener('resize', () => { resizeHero(); initHeroParticles(); });
+
+// ===== STARS CANVAS =====
+const starsCanvas = document.getElementById('starsCanvas');
+const starsCtx = starsCanvas.getContext('2d');
+let starsW, starsH, stars = [], shootingStars = [];
+
+function resizeStars(){
+  starsW = starsCanvas.width = window.innerWidth;
+  starsH = starsCanvas.height = window.innerHeight;
+}
+
+function initStars(){
+  stars = [];
+  for(let i = 0; i < 400; i++){
+    stars.push({
+      x: Math.random() * starsW,
+      y: Math.random() * starsH,
+      r: Math.random() * 1.6 + 0.1,
+      a: Math.random(),
+      twinkle: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.004
+    });
+  }
+}
+
+function drawStars(){
+  starsCtx.clearRect(0, 0, starsW, starsH);
+  
+  stars.forEach(s => {
+    s.twinkle += s.speed;
+    const alpha = s.a * (0.5 + 0.5 * Math.sin(s.twinkle));
+    starsCtx.beginPath();
+    starsCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    starsCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+    starsCtx.fill();
+  });
+
+  // Shooting stars
+  if(Math.random() < 0.003){
+    shootingStars.push({
+      x: Math.random() * starsW,
+      y: Math.random() * starsH * 0.5,
+      len: Math.random() * 120 + 80,
+      speed: Math.random() * 10 + 6,
+      life: 1,
+      angle: Math.PI / 4 + (Math.random() - 0.5) * 0.5
+    });
+  }
+
+  shootingStars = shootingStars.filter(s => s.life > 0);
+  shootingStars.forEach(s => {
+    s.x += Math.cos(s.angle) * s.speed;
+    s.y += Math.sin(s.angle) * s.speed;
+    s.life -= 0.02;
+    
+    const grad = starsCtx.createLinearGradient(
+      s.x - Math.cos(s.angle) * s.len,
+      s.y - Math.sin(s.angle) * s.len,
+      s.x, s.y
+    );
+    grad.addColorStop(0, `rgba(201,168,76,0)`);
+    grad.addColorStop(0.6, `rgba(201,168,76,${s.life * 0.6})`);
+    grad.addColorStop(1, `rgba(255,255,255,${s.life})`);
+    
+    starsCtx.beginPath();
+    starsCtx.moveTo(s.x - Math.cos(s.angle) * s.len, s.y - Math.sin(s.angle) * s.len);
+    starsCtx.lineTo(s.x, s.y);
+    starsCtx.strokeStyle = grad;
+    starsCtx.lineWidth = 2;
+    starsCtx.stroke();
+  });
+
+  requestAnimationFrame(drawStars);
+}
+
+resizeStars();
+initStars();
+drawStars();
+window.addEventListener('resize', () => { resizeStars(); initStars(); });
+
+// ===== SCROLL EFFECTS =====
+const allSections = ['hero','intro','tower','journey','tiers','resorts','faq'];
+const navDots = document.querySelectorAll('.fdot');
+let scrollY = 0;
+let lastScrollY = 0;
+
+window.gotoSec = function(id){
+  document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+navDots.forEach((d, i) => {
+  d.addEventListener('click', () => window.gotoSec(allSections[i]));
+});
+
+// Intersection observer for all animated elements
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.classList.add('animated');
+    }
+  });
+}, {threshold: 0.1});
+
+document.querySelectorAll('.seyebrow,.shead,.ssubtitle,.sgline,.sbody,.qblock,.eitem').forEach(el => io.observe(el));
+
+// Contents stagger
+const cgObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      document.querySelectorAll('.ci').forEach((c, i) => {
+        setTimeout(() => c.classList.add('animated'), i * 100);
+      });
+      cgObs.disconnect();
+    }
+  });
+}, {threshold: 0.05});
+const cg = document.getElementById('cgrid');
+if(cg) cgObs.observe(cg);
+
+// Floor stagger with scroll speed
+const floorObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.floor').forEach((f, i) => {
+        setTimeout(() => f.classList.add('animated'), i * 80);
+      });
+      floorObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.03});
+const fl = document.getElementById('floorList');
+if(fl) floorObs.observe(fl);
+
+// Journey stagger
+const jObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.jstep').forEach((s, i) => {
+        setTimeout(() => s.classList.add('animated'), i * 150);
+      });
+      jObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.05});
+const js = document.getElementById('jstepList');
+if(js) jObs.observe(js);
+
+// Tier cards stagger
+const tObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.tcard').forEach((c, i) => {
+        setTimeout(() => c.classList.add('animated'), i * 120);
+      });
+      tObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.05});
+const tg = document.getElementById('tgridList');
+if(tg) tObs.observe(tg);
+
+// Resort cards
+const rObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.rcard').forEach((c, i) => {
+        setTimeout(() => c.classList.add('animated'), i * 140);
+      });
+      rObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.05});
+const rg = document.getElementById('rgridList');
+if(rg) rObs.observe(rg);
+
+// FAQ stagger
+const faqObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.fitem').forEach((f, i) => {
+        setTimeout(() => f.classList.add('animated'), i * 100);
+      });
+      faqObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.05});
+const faq = document.getElementById('faqList');
+if(faq) faqObs.observe(faq);
+
+// PIR table rows
+const pirObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      const rows = e.target.querySelectorAll('tbody tr');
+      rows.forEach((r, i) => {
+        setTimeout(() => r.classList.add('animated'), i * 80);
+      });
+      pirObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.2});
+const pt = document.getElementById('pirTableList');
+if(pt) pirObs.observe(pt);
+
+// Scroll events
+window.addEventListener('scroll', () => {
+  scrollY = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('progress').style.width = (scrollY / docH * 100) + '%';
+
+  // Create scroll trails on fast scroll
+  const scrollSpeed = Math.abs(scrollY - lastScrollY);
+  if(scrollSpeed > 5){
+    for(let i = 0; i < Math.ceil(scrollSpeed / 10); i++){
+      const trail = document.createElement('div');
+      trail.className = 'scroll-trail';
+      trail.style.left = (Math.random() * window.innerWidth) + 'px';
+      trail.style.top = (window.innerHeight / 2 + Math.random() * 200 - 100) + 'px';
+      document.body.appendChild(trail);
+      
+      const startOpacity = 0.8;
+      let frame = 0;
+      const trailAnim = setInterval(() => {
+        frame++;
+        trail.style.opacity = startOpacity - (frame / 10);
+        trail.style.transform = `translateY(${frame * 2}px) scale(${1 - frame / 15})`;
+        if(frame > 10){
+          clearInterval(trailAnim);
+          trail.remove();
+        }
+      }, 20);
+    }
+  }
+  lastScrollY = scrollY;
+
+  // Active nav dot
+  allSections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const rect = el.getBoundingClientRect();
+    if(rect.top <= window.innerHeight * 0.4 && rect.bottom >= window.innerHeight * 0.4){
+      navDots.forEach(d => d.classList.remove('active'));
+      navDots[i]?.classList.add('active');
+    }
+  });
+}, {passive: true});
+
+// FAQ toggle
+window.toggleFaq = function(btn){
+  const item = btn.parentElement;
+  const ans = item.querySelector('.fa');
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.fitem').forEach(f => {
+    f.classList.remove('open');
+    f.querySelector('.fa').classList.remove('open');
+  });
+  if(!isOpen){
+    item.classList.add('open');
+    ans.classList.add('open');
+  }
+};
+</script>
+</body>
+</html>
